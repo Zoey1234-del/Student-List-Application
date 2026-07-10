@@ -1,6 +1,20 @@
 const express = require('express');
 const mysql = require('mysql2');
 const app = express();
+const multer = require('multer');
+
+// Set up multer for file uploads
+const storage = multer.diskStorage({
+  destination: (req, file, cb) => {
+    cb(null, 'public/images'); // Directory to save uploaded files
+  },
+  filename: (req, file, cb) => {
+    cb(null, file.originalname); // Keep original filename
+  }
+});
+
+const upload = multer({ storage: storage });
+
  
 // Create MySQL connection
 const connection = mysql.createConnection({
@@ -65,12 +79,22 @@ app.get('/addStudent', (req, res) => {
 });
 
 // 4. ROUTE: Process Add Student Form Submission (POST)
-app.post('/addStudent', (req, res) => {
-    const { name, dob, contact, image } = req.body; 
-    const sql = 'INSERT INTO student (name, dob, contact, image) VALUES (?, ?, ?, ?)'; 
-    
+app.post('/addStudent', upload.single('image'), (req, res) => {
+    console.log('Body:', req.body);
+    console.log('File:', req.file);
+
+    const { name, dob, contact } = req.body;
+    let image;
+    if (req.file) {
+        image = req.file.filename; // Save only the filename
+    } else {
+        image = null;
+    }
+
+    const sql = 'INSERT INTO student (name, dob, contact, image) VALUES (?, ?, ?, ?)';
+
     connection.query(sql, [name, dob, contact, image], (error, results) => {
-        if (error) { 
+        if (error) {
             console.error("Error adding student:", error);
             res.send('Error adding student');
         } else {
@@ -80,6 +104,7 @@ app.post('/addStudent', (req, res) => {
 });
 
 
+// 5. ROUTE: Show Edit Student Form Page
 app.get('/editStudent/:id', (req, res) => {
     const studentId = req.params.id;
     const sql = 'SELECT * FROM student WHERE studentId = ?';
@@ -97,9 +122,19 @@ app.get('/editStudent/:id', (req, res) => {
     });
 });
 
-app.post('/editStudent/:id', (req, res) => {
+// 6. ROUTE: Process Edit Student Form Submission (POST)
+app.post('/editStudent/:id', upload.single('image'), (req, res) => {
     const studentId = req.params.id;
-    const { name, dob, contact, image } = req.body;
+    const { name, dob, contact } = req.body;
+
+    // Keep the existing image unless a new one is uploaded.
+    // Requires a hidden input in editStudent.ejs:
+    // <input type="hidden" name="currentImage" value="<%= student.image %>">
+    let image = req.body.currentImage;
+    if (req.file) {
+        image = req.file.filename;
+    }
+
     const sql = 'UPDATE student SET name = ?, dob = ?, contact = ?, image = ? WHERE studentId = ?';
 
     connection.query(sql, [name, dob, contact, image, studentId], (error, results) => {
@@ -111,6 +146,7 @@ app.post('/editStudent/:id', (req, res) => {
     });
 });
 
+// 7. ROUTE: Delete Student
 app.get('/deleteStudent/:id', (req, res) => {
     const studentId = req.params.id;
     const sql = 'DELETE FROM student WHERE studentId = ?';

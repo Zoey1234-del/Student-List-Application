@@ -5,7 +5,7 @@
 </head>
 <body>
     <h1>Edit Student</h1>
-    <form action="/editStudent/<%= student.studentId %>" method="POST">
+    <form action="/editStudent/<%= student.studentId %>" method="POST" enctype="multipart/form-data">
         <label>Name:</label>
         <input type="text" name="name" value="<%= student.name %>" required><br>
 
@@ -15,8 +15,18 @@
         <label>Contact:</label>
         <input type="text" name="contact" value="<%= student.contact %>" required><br>
 
-        <label>Image URL:</label>
-        <input type="text" name="image" value="<%= student.image %>"><br>
+        <label>Current Image:</label><br>
+        <% if (student.image) { %>
+            <img src="/images/<%= student.image %>" alt="Current photo" width="150"><br>
+        <% } else { %>
+            <p>No image uploaded yet.</p>
+        <% } %>
+
+        <label>Upload New Image (leave blank to keep current):</label>
+        <input type="file" name="image" accept="image/*"><br>
+
+        <!-- Keeps the existing image filename if no new file is chosen -->
+        <input type="hidden" name="currentImage" value="<%= student.image %>">
 
         <button type="submit">Update Student</button>
     </form>

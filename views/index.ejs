@@ -41,7 +41,13 @@
         <% for(let i=0; i < entries.length; i++) { %>
           <tr>
             <td><a href="/student/<%= entries[i].studentId %>" ><%= entries[i].name %></a></td>
-            <td><img src="<%= entries[i].image %>" style="width: 50px; height: 50px; object-fit: cover; border-radius: 4px;"></td>
+            <td>
+              <% if (entries[i].image) { %>
+                <img src="<%= entries[i].image.startsWith('http') ? entries[i].image : '/images/' + entries[i].image %>" style="width: 50px; height: 50px; object-fit: cover; border-radius: 4px;">
+              <% } else { %>
+                <span class="text-muted">No image</span>
+              <% } %>
+            </td>
             <td><%= new Date(entries[i].dob).toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' }) %></td>
             <td><%= entries[i].contact %></td>
             <td>
